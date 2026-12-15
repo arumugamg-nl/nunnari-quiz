@@ -28,7 +28,13 @@ onAuthStateChanged(auth, async u => {
   $("aLogin").style.display = "none"; $("aMain").style.display = "block";
   $("deptList").textContent = APP.departments.join(", ");
   $("mDept").append(...APP.departments.map(d => el("option", { value: d }, d)));
-  loadQuizzes(); loadSettings();
+  [$("aDept"), $("sDept")].forEach(sel => sel.append(...APP.departments.map(d => el("option", { value: d }, d))));
+  $("aDept").prepend(el("option", { value: "" }, "Select…")); $("aDept").value = "";
+  // Only the owner (the email in the database rules) can read this; trainers can't, so they don't see settings.
+  let owner = false;
+  try { await getDoc(doc(db, "private", "owner")); owner = true; } catch (e) { owner = false; }
+  $("tabSettings").classList.toggle("hidden", !owner);
+  loadQuizzes(); if (owner) loadSettings();
 });
 
 // ---------------- tabs ----------------
@@ -198,6 +204,18 @@ function exportResults() {
 }
 
 // ---------------- students ----------------
+// The student list ("roster") decides who can sign in. Document id = email.
+$("btnAddStudent").onclick = async () => {
+  const d = { email: $("aEmail").value.trim().toLowerCase(), name: $("aName").value.trim(), roll: $("aRoll").value.trim(), dept: $("aDept").value };
+  const msg = $("aMsg");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email) || !d.name || !d.roll || !d.dept) { msg.className = "err"; msg.textContent = "Fill in a valid email, name, roll number and department."; return; }
+  try {
+    await setDoc(doc(db, "roster", d.email), { ...d, addedBy: me.email, at: serverTimestamp() });
+    msg.className = "ok"; msg.textContent = `${d.name} added. They can sign in now.`;
+    ["aEmail", "aName", "aRoll"].forEach(x => ($(x).value = ""));
+    if (students.length) loadStudents();
+  } catch (e) { msg.className = "err"; msg.textContent = "Could not add: " + e.message; }
+};
 $("sFile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   const r = parseCSV(await f.text());
@@ -208,7 +226,7 @@ $("sFile").onchange = async e => {
   const bad = [];
   roster = r.slice(1).map((x, n) => {
     const d = { email: (x[iE] || "").trim().toLowerCase(), name: (x[iN] || "").trim(), roll: (x[iR] || "").trim(), dept: (x[iD] || "").trim() };
-    if (!d.email.includes("@") || !d.name) { bad.push(`Row ${n + 2}: missing email or name`); return null; }
+    if (!d.email.includes("@") || !d.name) { bad.push(`Row ${n + 2}: missing email or name (skipped)`); return null; }
     if (!APP.departments.includes(d.dept)) bad.push(`Row ${n + 2}: department "${d.dept}" is not in the list`);
     return d;
   }).filter(Boolean);
@@ -220,22 +238,46 @@ $("btnRoster").onclick = async () => {
   $("btnRoster").disabled = true;
   for (let i = 0; i < roster.length; i += 400) {
     const b = writeBatch(db);
-    roster.slice(i, i + 400).forEach(d => b.set(doc(db, "roster", d.email), d));
+    roster.slice(i, i + 400).forEach(d => b.set(doc(db, "roster", d.email), { ...d, addedBy: me.email, at: serverTimestamp() }));
     await b.commit();
   }
-  $("sInfo").className = "ok"; $("sInfo").textContent = `Uploaded ${roster.length} students.`;
+  $("sInfo").className = "ok"; $("sInfo").textContent = `Uploaded ${roster.length} students. They can sign in now.`;
+  $("sFile").value = "";
+  if (students.length) loadStudents();
 };
-let students = [];
-$("btnLoadStudents").onclick = async () => {
-  const s = await getDocs(collection(db, "students"));
-  students = s.docs.map(d => d.data()).sort((a, b) => (a.dept + a.roll).localeCompare(b.dept + b.roll));
-  $("sCount").textContent = `${students.length} students have signed in.`;
-  $("sTable").replaceChildren(el("tr", {}, ...["Name", "Roll no.", "Department", "Email"].map(h => el("th", {}, h))),
-    ...students.map(x => el("tr", {}, el("td", {}, x.name), el("td", {}, x.roll), el("td", {}, x.dept), el("td", {}, x.email))));
-};
+let students = [], signedIn = {};
+$("btnLoadStudents").onclick = () => loadStudents();
+$("sSearch").oninput = () => drawStudents();
+$("sDept").onchange = () => drawStudents();
+async function loadStudents() {
+  const [r, s] = await Promise.all([getDocs(collection(db, "roster")), getDocs(collection(db, "students"))]);
+  signedIn = {};
+  s.docs.forEach(d => { const x = d.data(); if (x.email) (signedIn[x.email] = signedIn[x.email] || []).push({ uid: d.id, last: x.lastLogin }); });
+  students = r.docs.map(d => ({ ...d.data(), email: d.id })).sort((a, b) => (a.dept + a.roll).localeCompare(b.dept + b.roll));
+  drawStudents();
+}
+function filtered() {
+  const q = $("sSearch").value.trim().toLowerCase(), dep = $("sDept").value;
+  return students.filter(x => (!dep || x.dept === dep) && (!q || `${x.name} ${x.roll} ${x.email}`.toLowerCase().includes(q)));
+}
+function drawStudents() {
+  const list = filtered();
+  $("sCount").textContent = `${students.length} students on the list • ${students.filter(x => signedIn[x.email]).length} have signed in` + (list.length !== students.length ? ` • showing ${list.length}` : "");
+  $("sTable").replaceChildren(el("tr", {}, ...["#", "Name", "Roll no.", "Department", "Email", "Signed in", ""].map(h => el("th", {}, h))),
+    ...list.map((x, i) => el("tr", {}, el("td", {}, i + 1), el("td", {}, x.name), el("td", {}, x.roll), el("td", {}, x.dept), el("td", {}, x.email),
+      el("td", {}, signedIn[x.email] ? el("span", { class: "badge submitted" }, "Yes") : el("span", { class: "badge" }, "Not yet")),
+      el("td", {}, el("button", { class: "btn red sm", onclick: () => removeStudent(x) }, "Remove")))));
+}
+function removeStudent(x) {
+  confirmBox(`Remove ${x.name} (${x.email})? They will no longer be able to sign in. Their past quiz results are kept.`, async () => {
+    await deleteDoc(doc(db, "roster", x.email));
+    for (const s of signedIn[x.email] || []) await deleteDoc(doc(db, "students", s.uid));
+    students = students.filter(s => s.email !== x.email); delete signedIn[x.email]; drawStudents();
+  });
+}
 $("btnExportStudents").onclick = () => {
   if (!students.length) { alertBox("Click Load list first."); return; }
-  download("students.csv", toCSV([["Name", "Roll no.", "Department", "Email"], ...students.map(x => [x.name, x.roll, x.dept, x.email])]));
+  download("students.csv", toCSV([["email", "name", "roll", "department", "signed in"], ...students.map(x => [x.email, x.name, x.roll, x.dept, signedIn[x.email] ? "Yes" : "No"])]));
 };
 
 // ---------------- settings ----------------

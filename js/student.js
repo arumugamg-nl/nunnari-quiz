@@ -6,7 +6,7 @@ import { APP } from "./config.js";
 import { shuffle, el } from "./util.js";
 
 const $ = id => document.getElementById(id);
-const VIEWS = ["vLogin", "vProfile", "vList", "vRules", "vQuiz", "vDone"];
+const VIEWS = ["vLogin", "vList", "vRules", "vQuiz", "vDone"];
 function show(v) {
   VIEWS.forEach(x => ($(x).style.display = x === v ? (x === "vQuiz" ? "grid" : "block") : "none"));
   $("topbar").style.display = v === "vQuiz" ? "none" : "flex";
@@ -20,7 +20,6 @@ let deadline = 0, clockOffset = 0, timerInt = null, saveInt = null;
 let dirty = false, ended = false, proctorOn = false, lastViolation = 0;
 
 $("courseName").textContent = APP.course;
-$("pDept").append(el("option", { value: "" }, "Select…"), ...APP.departments.map(d => el("option", { value: d }, d)));
 
 // ---------------- sign in ----------------
 $("btnIn").onclick = async () => {
@@ -51,30 +50,23 @@ onAuthStateChanged(auth, async u => {
   await loadProfile();
 });
 
-// ---------------- profile ----------------
+// ---------------- student list check ----------------
+// Only emails added by an admin or tutor (the student list) can use the portal.
 async function loadProfile() {
-  const ps = await getDoc(doc(db, "students", user.uid));
-  if (ps.exists()) { profile = ps.data(); return listQuizzes(); }
-  // Trainer may have uploaded a student list
-  try {
-    const r = await getDoc(doc(db, "roster", user.email.toLowerCase()));
-    if (r.exists()) {
-      const d = r.data();
-      profile = { email: user.email.toLowerCase(), name: d.name, roll: d.roll, dept: d.dept, createdAt: serverTimestamp() };
-      await setDoc(doc(db, "students", user.uid), profile);
-      return listQuizzes();
-    }
-  } catch (e) { /* ignore */ }
-  $("pName").value = user.displayName || "";
-  show("vProfile");
+  const email = user.email.toLowerCase();
+  let r = null;
+  try { r = await getDoc(doc(db, "roster", email)); } catch (e) { r = null; }
+  if (!r || !r.exists()) {
+    await signOut(auth);
+    show("vLogin");
+    $("loginErr").textContent = `${email} is not on the student list. Please ask your admin or tutor to add your email ID, then sign in again.`;
+    return;
+  }
+  const d = r.data();
+  profile = { email, name: d.name, roll: d.roll, dept: d.dept };
+  try { await setDoc(doc(db, "students", user.uid), { ...profile, lastLogin: serverTimestamp() }); } catch (e) { console.warn(e); }
+  return listQuizzes();
 }
-$("btnSaveProfile").onclick = async () => {
-  const name = $("pName").value.trim(), roll = $("pRoll").value.trim(), dept = $("pDept").value;
-  if (!name || !roll || !dept) { $("pErr").textContent = "Please fill all three fields."; return; }
-  profile = { email: user.email.toLowerCase(), name, roll, dept, createdAt: serverTimestamp() };
-  try { await setDoc(doc(db, "students", user.uid), profile); listQuizzes(); }
-  catch (e) { $("pErr").textContent = "Could not save: " + e.message; }
-};
 
 // ---------------- quiz list ----------------
 $("btnReload").onclick = () => listQuizzes();

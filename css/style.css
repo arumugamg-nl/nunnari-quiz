@@ -80,3 +80,6 @@ td { padding: 8px 9px; border-bottom: 1px solid #eee; vertical-align: top; }
 .stat { background: var(--lav); border-radius: 12px; padding: 12px; text-align: center; }
 .stat b { display: block; font-size: 26px; color: var(--purple); }
 .wide { max-width: 1250px; }
+
+.logo { height: 42px; width: auto; margin-left: 8px; }
+.quiz-logo { height: 34px; display: block; margin-bottom: 12px; }

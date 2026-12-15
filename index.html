@@ -11,7 +11,7 @@
   <!-- Header (hidden during the quiz) -->
   <header class="brandbar" id="topbar">
     <div><div class="brand">Nunnari <span>Quiz</span></div><div class="line5"><i></i><i></i><i></i><i></i><i></i></div></div>
-    <div class="who"><span id="whoName"></span><button class="btn ghost sm hidden" id="btnOut">Sign out</button></div>
+    <div class="who"><span id="whoName"></span><button class="btn ghost sm hidden" id="btnOut">Sign out</button><img src="img/logo.png" alt="Nunnari Academy" class="logo"></div>
   </header>
 
   <!-- 1. Sign in -->
@@ -19,22 +19,9 @@
     <div class="card" style="text-align:center;max-width:520px;margin:60px auto">
       <h1>Welcome</h1>
       <p class="muted" id="courseName"></p>
-      <p>Sign in with your <b>college Google account</b> to take your quiz.</p>
+      <p>Sign in with the <b>email ID your tutor registered</b> for you.</p>
       <button class="btn" id="btnIn">Sign in with Google</button>
       <div class="err" id="loginErr"></div>
-    </div>
-  </section>
-
-  <!-- 2. First-time details -->
-  <section class="wrap" id="vProfile" style="display:none">
-    <div class="card" style="max-width:560px;margin:30px auto">
-      <h2>Your details</h2>
-      <p class="muted">Fill this once. It is attached to every quiz you take.</p>
-      <label class="f">Full name</label><input type="text" id="pName" maxlength="80">
-      <label class="f">Roll number / Register number</label><input type="text" id="pRoll" maxlength="40">
-      <label class="f">Department and batch</label><select id="pDept"></select>
-      <div class="err" id="pErr"></div>
-      <p><button class="btn" id="btnSaveProfile">Save and continue</button></p>
     </div>
   </section>
 
@@ -72,6 +59,7 @@
   <!-- 5. Quiz -->
   <section id="vQuiz" class="quiz" style="display:none">
     <aside class="side">
+      <img src="img/logo.png" alt="Nunnari Academy" class="quiz-logo">
       <h3 id="qTitle"></h3>
       <p class="muted" style="font-size:13px;margin-top:0" id="qProgress"></p>
       <div class="grid" id="qGrid"></div>

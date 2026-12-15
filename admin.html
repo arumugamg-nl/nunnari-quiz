@@ -10,7 +10,7 @@
 <body>
   <header class="brandbar">
     <div><div class="brand">Nunnari <span>Quiz</span> · Trainer dashboard</div><div class="line5"><i></i><i></i><i></i><i></i><i></i></div></div>
-    <div class="who"><span id="whoName"></span><button class="btn ghost sm hidden" id="btnOut">Sign out</button></div>
+    <div class="who"><span id="whoName"></span><button class="btn ghost sm hidden" id="btnOut">Sign out</button><img src="img/logo.png" alt="Nunnari Academy" class="logo"></div>
   </header>
 
   <section class="wrap" id="aLogin" style="display:none">
@@ -27,7 +27,7 @@
       <button data-t="tQuizzes" class="on">Quizzes</button>
       <button data-t="tMonitor">Monitor &amp; results</button>
       <button data-t="tStudents">Students</button>
-      <button data-t="tSettings">Trainers &amp; settings</button>
+      <button data-t="tSettings" class="hidden" id="tabSettings">Trainers &amp; settings</button>
     </div>
 
     <!-- QUIZZES -->
@@ -71,15 +71,31 @@
     <!-- STUDENTS -->
     <div id="tStudents" style="display:none">
       <div class="card">
-        <h2>Upload student list (optional)</h2>
-        <p class="muted">CSV columns: <b>email, name, roll, department</b>. Department must match one of: <span id="deptList"></span>. Students on this list skip the details form. Students who are not on the list fill the form themselves the first time they sign in.</p>
+        <h2>Add a student</h2>
+        <p class="muted">Only students on this list can sign in. Use the email ID they will sign in with.</p>
+        <div class="row">
+          <div><label class="f">Email ID</label><input type="email" id="aEmail" placeholder="student@college.edu.in"></div>
+          <div><label class="f">Full name</label><input type="text" id="aName"></div>
+          <div><label class="f">Roll number</label><input type="text" id="aRoll"></div>
+          <div><label class="f">Department / batch</label><select id="aDept"></select></div>
+          <div style="flex:0"><button class="btn" id="btnAddStudent">Add</button></div>
+        </div>
+        <p id="aMsg"></p>
+      </div>
+      <div class="card">
+        <h2>Add many students (CSV)</h2>
+        <p class="muted">CSV columns: <b>email, name, roll, department</b>. Department must match one of: <span id="deptList"></span>. Students already on the list are updated.</p>
         <input type="file" id="sFile" accept=".csv,text/csv">
         <p id="sInfo"></p>
         <button class="btn" id="btnRoster" disabled>Upload list</button>
       </div>
       <div class="card">
-        <h2>Registered students</h2>
-        <p><button class="btn" id="btnLoadStudents">Load list</button> <button class="btn cyan" id="btnExportStudents">Download (CSV)</button></p>
+        <h2>Student list</h2>
+        <div class="row">
+          <div><input type="text" id="sSearch" placeholder="Search name, roll number or email"></div>
+          <div><select id="sDept"><option value="">All departments</option></select></div>
+          <div style="display:flex;gap:8px"><button class="btn" id="btnLoadStudents">Load list</button><button class="btn cyan" id="btnExportStudents">Download (CSV)</button></div>
+        </div>
         <p id="sCount" class="muted"></p>
         <div class="tablewrap"><table id="sTable"></table></div>
       </div>
