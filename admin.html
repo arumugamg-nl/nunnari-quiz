@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nunnari Quiz – Trainer dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 10%22%3E%3Ccircle cx=%225%22 cy=%225%22 r=%225%22 fill=%22%23A773F4%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="brandbar">
+    <div><div class="brand">Nunnari <span>Quiz</span> · Trainer dashboard</div><div class="line5"><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="who"><span id="whoName"></span><button class="btn ghost sm hidden" id="btnOut">Sign out</button></div>
+  </header>
+
+  <section class="wrap" id="aLogin" style="display:none">
+    <div class="card" style="text-align:center;max-width:520px;margin:60px auto">
+      <h1>Trainer sign-in</h1>
+      <p class="muted">Only trainers added by the admin can open this page.</p>
+      <button class="btn" id="btnIn">Sign in with Google</button>
+      <div class="err" id="loginErr"></div>
+    </div>
+  </section>
+
+  <section class="wrap wide" id="aMain" style="display:none">
+    <div class="tabs" id="tabs">
+      <button data-t="tQuizzes" class="on">Quizzes</button>
+      <button data-t="tMonitor">Monitor &amp; results</button>
+      <button data-t="tStudents">Students</button>
+      <button data-t="tSettings">Trainers &amp; settings</button>
+    </div>
+
+    <!-- QUIZZES -->
+    <div id="tQuizzes">
+      <div class="card">
+        <h2>Add a quiz</h2>
+        <p class="muted">Upload a CSV in the quiz template format: <i>* Question, Description, * Option 1, * Option 2, Option 3, Option 4, * Answer (option number)</i>.</p>
+        <div class="row">
+          <div><label class="f">Quiz title</label><input type="text" id="nTitle" placeholder="Quiz 1: Days 1–2"></div>
+          <div style="max-width:180px"><label class="f">Time limit (minutes)</label><input type="number" id="nDur" value="30" min="1" max="240"></div>
+          <div><label class="f">Questions file (.csv)</label><input type="file" id="nFile" accept=".csv,text/csv"></div>
+        </div>
+        <p id="nInfo"></p>
+        <button class="btn" id="btnCreate" disabled>Create quiz</button>
+      </div>
+      <div class="card">
+        <h2>All quizzes</h2>
+        <p class="muted">A quiz is only visible to students while it is <b>Open</b>. Open it when a batch is seated, close it when they finish.</p>
+        <div id="quizTable"></div>
+      </div>
+    </div>
+
+    <!-- MONITOR -->
+    <div id="tMonitor" style="display:none">
+      <div class="card">
+        <div class="row">
+          <div><label class="f">Quiz</label><select id="mQuiz"></select></div>
+          <div><label class="f">Department / batch</label><select id="mDept"><option value="">All</option></select></div>
+          <div style="flex:2;display:flex;gap:8px;align-items:end;flex-wrap:wrap">
+            <button class="btn" id="btnRefresh">Refresh</button>
+            <label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="mLive"> Live updates</label>
+            <button class="btn cyan" id="btnExport">Download results (CSV)</button>
+          </div>
+        </div>
+        <p class="muted" style="font-size:13px">Tip: keep <b>Live updates</b> on in only one browser at a time. Each live screen uses part of the free daily database allowance.</p>
+        <div class="stats" id="mStats"></div>
+        <div class="tablewrap"><table id="mTable"></table></div>
+      </div>
+    </div>
+
+    <!-- STUDENTS -->
+    <div id="tStudents" style="display:none">
+      <div class="card">
+        <h2>Upload student list (optional)</h2>
+        <p class="muted">CSV columns: <b>email, name, roll, department</b>. Department must match one of: <span id="deptList"></span>. Students on this list skip the details form. Students who are not on the list fill the form themselves the first time they sign in.</p>
+        <input type="file" id="sFile" accept=".csv,text/csv">
+        <p id="sInfo"></p>
+        <button class="btn" id="btnRoster" disabled>Upload list</button>
+      </div>
+      <div class="card">
+        <h2>Registered students</h2>
+        <p><button class="btn" id="btnLoadStudents">Load list</button> <button class="btn cyan" id="btnExportStudents">Download (CSV)</button></p>
+        <p id="sCount" class="muted"></p>
+        <div class="tablewrap"><table id="sTable"></table></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="tSettings" style="display:none">
+      <div class="card">
+        <h2>Allowed email domain</h2>
+        <p class="muted">Only accounts ending with these domains can take quizzes, for example <b>college.edu.in</b>. Separate several with commas. Leave empty to allow any Google account.</p>
+        <input type="text" id="setDomains" placeholder="college.edu.in">
+        <p><button class="btn" id="btnSaveDomains">Save</button> <span id="setMsg"></span></p>
+      </div>
+      <div class="card">
+        <h2>Trainers</h2>
+        <p class="muted">Trainers can open this dashboard, run quizzes and download results.</p>
+        <div class="row"><div><input type="email" id="tEmail" placeholder="trainer@gmail.com"></div><div style="flex:0"><button class="btn" id="btnAddTrainer">Add trainer</button></div></div>
+        <div id="trainerList" style="margin-top:14px"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="overlay hidden" id="ovl"><div class="modal info" id="mdl"></div></div>
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>
